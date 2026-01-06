@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viento - Para Ti</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Montserrat:wght@300;400;700&family=Great+Vibes&display=swap');
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #050505;
+            color: #e0e0e0;
+            font-family: 'Montserrat', sans-serif;
+            cursor: crosshair;
+        }
+
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 2;
+            text-align: center;
+            width: 90%;
+            max-width: 1000px;
+            pointer-events: none; /* Allow clicks to pass to canvas */
+        }
+
+        h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 5rem;
+            margin-bottom: 0;
+            text-transform: uppercase;
+            letter-spacing: 15px;
+            color: #fff;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+            animation: titleFade 3s ease-out forwards;
+        }
+
+        h2 {
+            font-family: 'Great Vibes', cursive;
+            font-size: 3rem;
+            color: #ff99cc;
+            margin-top: -10px;
+            margin-bottom: 4rem;
+            opacity: 0;
+            animation: fadeIn 2s ease-out 1s forwards;
+            text-shadow: 0 0 10px rgba(255, 105, 180, 0.5);
+        }
+
+        .lyrics-container {
+            font-size: 2.5rem; /* Much larger lyrics */
+            font-weight: 300;
+            line-height: 1.6;
+            min-height: 300px;
+            position: relative;
+            perspective: 1000px;
+        }
+
+        .lyric-line {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            margin: 15px 0;
+            text-shadow: 0 0 10px rgba(0,0,0,0.8);
+            cursor: pointer;
+            pointer-events: auto; /* Enable interaction on text */
+            opacity: 0;
+            transform: translateY(20px);
+            animation: slideUpFade 0.8s forwards;
+        }
+
+        .lyric-line:hover {
+            transform: scale(1.1) translateX(10px);
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.8), 0 0 40px rgba(255, 100, 150, 0.6);
+        }
+
+        .highlight {
+            color: #fff;
+            font-weight: 700;
+            font-size: 3rem;
+            text-shadow: 0 0 25px rgba(255, 255, 255, 0.8);
+        }
+
+        .controls {
+            margin-top: 3rem;
+            pointer-events: auto;
+            opacity: 0;
+            animation: fadeIn 2s ease-out 2s forwards;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+            width: fit-content;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        button, .file-upload-label {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #fff;
+            padding: 12px 35px;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.9rem;
+            border-radius: 50px;
+        }
+
+        button:hover, .file-upload-label:hover {
+            background: #fff;
+            color: #000;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.6);
+            transform: translateY(-2px);
+        }
+
+        input[type="file"] { display: none; }
+
+        .audio-status {
+            font-size: 0.8rem;
+            color: #aaa;
+            font-style: italic;
+        }
+
+        /* Animations */
+        @keyframes titleFade {
+            from { opacity: 0; letter-spacing: 30px; filter: blur(10px); }
+            to { opacity: 1; letter-spacing: 15px; filter: blur(0); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUpFade {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .floating-word {
+            position: absolute;
+            color: rgba(255, 255, 255, 0.15);
+            font-family: 'Cinzel', serif;
+            pointer-events: auto;
+            cursor: pointer;
+            user-select: none;
+            transition: color 0.3s, text-shadow 0.3s;
+        }
+        .floating-word:hover {
+            color: rgba(255, 255, 255, 0.8);
+            text-shadow: 0 0 15px white;
+        }
+
+        /* Heart animation class */
+        .heart {
+            position: absolute;
+            color: #ff69b4;
+            font-size: 20px;
+            pointer-events: none;
+            animation: floatUp 1.5s ease-out forwards;
+            text-shadow: 0 0 10px rgba(255, 105, 180, 0.8);
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-100px) scale(0); opacity: 0; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container">
+        <canvas id="windCanvas"></canvas>
+    </div>
+
+    <div class="content">
+        <h1>Viento</h1>
+        <h2>Para mi Princesa</h2>
+        
+        <div class="lyrics-container" id="lyrics-display">
+            <!-- Lyrics will be injected here -->
+        </div>
+
+        <div class="controls">
+            <label for="audio-file" class="file-upload-label">🎵 Cargar Nuestra Canción</label>
+            <input type="file" id="audio-file" accept="audio/*">
+            
+            <div style="display: flex; gap: 10px;">
+                <button id="play-btn" disabled>▶ Play</button>
+                <button id="love-btn">❤ Lluvia de Amor</button>
+            </div>
+            
+            <div class="audio-status" id="audio-status">Selecciona el archivo de audio para comenzar la magia</div>
+        </div>
+    </div>
+
+    <audio id="audio-player"></audio>
+
+    <script>
+        // --- Canvas & Visuals Setup ---
+        const canvas = document.getElementById('windCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // --- Audio System ---
+        const audioPlayer = document.getElementById('audio-player');
+        const fileInput = document.getElementById('audio-file');
+        const playBtn = document.getElementById('play-btn');
+        const audioStatus = document.getElementById('audio-status');
+        
+        let audioContext, analyser, dataArray, bufferLength;
+        let isAudioInitialized = false;
+
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const fileURL = URL.createObjectURL(file);
+                audioPlayer.src = fileURL;
+                playBtn.disabled = false;
+                audioStatus.textContent = "Listo para reproducir: " + file.name;
+                
+                if (!isAudioInitialized) {
+                    initAudioContext();
+                }
+            }
+        });
+
+        playBtn.addEventListener('click', () => {
+            if (audioPlayer.paused) {
+                audioPlayer.play();
+                playBtn.textContent = "⏸ Pausa";
+                if (audioContext && audioContext.state === 'suspended') {
+                    audioContext.resume();
+                }
+            } else {
+                audioPlayer.pause();
+                playBtn.textContent = "▶ Play";
+            }
+        });
+
+        function initAudioContext() {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            analyser = audioContext.createAnalyser();
+            const source = audioContext.createMediaElementSource(audioPlayer);
+            source.connect(analyser);
+            analyser.connect(audioContext.destination);
+            
+            analyser.fftSize = 256;
+            bufferLength = analyser.frequencyBinCount;
+            dataArray = new Uint8Array(bufferLength);
+            isAudioInitialized = true;
+        }
+
+        // --- Particle System (Wind & Magic) ---
+        const particles = [];
+        const particleCount = 250;
+
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.vx = (Math.random() * 2 + 1);
+                this.vy = (Math.random() * 1 - 0.5);
+                this.size = Math.random() * 2 + 0.5;
+                this.baseSize = this.size;
+                this.alpha = Math.random() * 0.5 + 0.1;
+                this.color = `rgba(200, 220, 255, ${this.alpha})`;
+            }
+
+            update(audioData) {
+                let audioBoost = 1;
+                
+                if (audioData) {
+                    // Bass frequencies affect speed and size
+                    const bass = audioData[5] / 255; 
+                    audioBoost = 1 + (bass * 4);
+                    this.size = this.baseSize + (bass * 4);
+                    
+                    // Change color on beat
+                    if (bass > 0.8) {
+                        this.color = `rgba(255, 182, 193, ${this.alpha + 0.3})`; // Pinkish on beat
+                    } else {
+                        this.color = `rgba(200, 220, 255, ${this.alpha})`;
+                    }
+                }
+
+                this.x += this.vx * audioBoost;
+                this.y += this.vy * audioBoost;
+
+                // Wrap around
+                if (this.x > width) this.x = 0;
+                if (this.x < 0) this.x = width;
+                if (this.y > height) this.y = 0;
+                if (this.y < 0) this.y = height;
+
+                // Mouse interaction (Repel/Attract)
+                const dx = this.x - mouse.x;
+                const dy = this.y - mouse.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance < 200) {
+                    const angle = Math.atan2(dy, dx);
+                    this.vx += Math.cos(angle) * 0.2;
+                    this.vy += Math.sin(angle) * 0.2;
+                }
+
+                // Friction
+                this.vx = this.vx * 0.98 + (2 * 0.02);
+                this.vy = this.vy * 0.98;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < particleCount; i++) {
+            particles.push(new Particle());
+        }
+
+        // --- Interaction ---
+        const mouse = { x: -1000, y: -1000 };
+        
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+            
+            // Create trail occasionally
+            if (Math.random() < 0.1) {
+                createHeart(e.clientX, e.clientY);
+            }
+        });
+
+        window.addEventListener('click', (e) => {
+            // Burst of hearts on click
+            for(let i=0; i<10; i++) {
+                setTimeout(() => {
+                    createHeart(e.clientX + (Math.random()*60-30), e.clientY + (Math.random()*60-30));
+                }, i * 50);
+            }
+        });
+
+        function createHeart(x, y) {
+            const heart = document.createElement('div');
+            heart.className = 'heart';
+            heart.innerHTML = '❤';
+            heart.style.left = x + 'px';
+            heart.style.top = y + 'px';
+            heart.style.fontSize = (Math.random() * 20 + 10) + 'px';
+            document.body.appendChild(heart);
+            
+            setTimeout(() => {
+                heart.remove();
+            }, 1500);
+        }
+
+        document.getElementById('love-btn').addEventListener('click', () => {
+            // Massive heart rain
+            for(let i=0; i<50; i++) {
+                setTimeout(() => {
+                    createHeart(Math.random() * width, height);
+                }, i * 50);
+            }
+        });
+
+        // --- Animation Loop ---
+        function animate() {
+            ctx.fillStyle = 'rgba(5, 5, 5, 0.15)'; // Trails
+            ctx.fillRect(0, 0, width, height);
+
+            if (isAudioInitialized && !audioPlayer.paused) {
+                analyser.getByteFrequencyData(dataArray);
+            } else {
+                dataArray = null;
+            }
+
+            particles.forEach(p => {
+                p.update(dataArray);
+                p.draw();
+            });
+
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // --- Lyrics System ---
+        const lyrics = [
+            ["Préstame tu peine", "Y péiname el alma", "Desenrédame", "Fuera de este mundo"],
+            ["Dime que no estoy", "Soñándote", "Enséñame", "De que estamos hechos"],
+            ["Que quiero brincar planetas hasta ver uno vacío", "Que quiero irme a vivir", "pero que sea contigo", "Viento", "amárranos"],
+            ["Viento", "Amárranos", "Tiempo", "Detente muchos años"],
+            ["Tiempo"," detente muchos años", "Viento", " amárranos","Tiempo", "detente muchos años"],
+            ["Préstame tu peine", "Y péiname el alma", "Purifícame", "No me abandones", "Préstame tu sueño"],
+            ["Y duérmeme", "Embrújame", "Volvámonos eternos", "Que quiero brincar planetas hasta ver uno vacío", "Que quiero irme a vivir, pero que sea contigo"],
+            ["Viento, amárranos", "Tiempo", "detente muchos años", "Viento", "amárranos", "Tiempo", "detente muchos años", "Viento", "amárranos", "Tiempo", "detente muchos años", "Viento"]
+        ];
+
+        let currentVerse = 0;
+        const lyricsContainer = document.getElementById('lyrics-display');
+
+        function updateLyrics() {
+            // Animate out
+            const lines = lyricsContainer.querySelectorAll('.lyric-line');
+            lines.forEach(line => {
+                line.style.opacity = '0';
+                line.style.transform = 'translateY(-20px)';
+            });
+
+            setTimeout(() => {
+                currentVerse = (currentVerse + 1) % lyrics.length;
+                lyricsContainer.innerHTML = '';
+                
+                lyrics[currentVerse].forEach((text, index) => {
+                    const div = document.createElement('div');
+                    div.className = 'lyric-line';
+                    div.textContent = text;
+                    div.style.animationDelay = (index * 0.2) + 's'; // Staggered entrance
+                    
+                    if (text.toLowerCase().includes('viento') || text.toLowerCase().includes('contigo')) {
+                        div.classList.add('highlight');
+                    }
+                    
+                    // Interactive hover for each line
+                    div.addEventListener('mouseover', () => {
+                        createHeart(div.getBoundingClientRect().left + Math.random()*200, div.getBoundingClientRect().top);
+                    });
+
+                    lyricsContainer.appendChild(div);
+                });
+            }, 600);
+        }
+
+        // Initial load
+        updateLyrics();
+        setInterval(updateLyrics, 6000); // Slower rotation for reading
+
+        // --- Floating Words ---
+        function createFloatingWord() {
+            const words = ["Amor", "Eternidad", "Juntos", "Tú y Yo", "Magia", "Sueños"];
+            const word = document.createElement('div');
+            word.className = 'floating-word';
+            word.textContent = words[Math.floor(Math.random() * words.length)];
+            
+            word.style.left = Math.random() * (width - 100) + 'px';
+            word.style.top = height + 'px';
+            word.style.fontSize = (Math.random() * 1.5 + 1) + 'rem';
+            
+            document.body.appendChild(word);
+
+            let pos = height;
+            const speed = Math.random() * 1.5 + 0.5;
+
+            function move() {
+                pos -= speed;
+                word.style.top = pos + 'px';
+                if (pos < -50) {
+                    word.remove();
+                } else {
+                    requestAnimationFrame(move);
+                }
+            }
+            move();
+        }
+
+        setInterval(createFloatingWord, 2500);
+
+    </script>
+</body>
+</html>
